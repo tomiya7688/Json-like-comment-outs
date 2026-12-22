@@ -6,7 +6,7 @@ Issue の目的・必須事項・完了条件を確認し、次の入口から�
 | --- | --- |
 | Semantic Key の仕様・翻訳 | [日本語仕様](jp/SPECIFICATION.md)、[英語仕様](en/SPECIFICATION.md) |
 | ツールの実装・検証 | [ツール一覧](../tools/README.md)、対象ツールの README と仕様 |
-| 文書・リンクの検証 | [検査ツール](../tools/README.md)、[リンク検査](../tools/check_links.py) |
+| 文書・リンクの検証 | [文書検査](../tools/check_docs.py)、[リンク検査](../tools/check_links.py) |
 | AI 作業の運用 | [AGENTS](../AGENTS.md)、対象の共通手順 |
 
 検索で対象のシンボルと関連テストを特定し、原文で仕様と挙動を照合する。完了条件を判断できる根拠と検証方法が揃ったら探索を止める。根拠が不足する場合は関連する参照元だけを追加調査する。検証結果は成功・失敗・未実行・未確認を区別して記録する。
