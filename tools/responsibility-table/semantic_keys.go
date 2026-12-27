@@ -52,6 +52,9 @@ func defaultSemanticKeys() map[string][]string {
 }
 
 func decodeSemanticKeys(data []byte) (map[string][]string, error) {
+	if err := rejectDuplicateMembers(data); err != nil {
+		return nil, fmt.Errorf("invalid JSON: %w", err)
+	}
 	var root map[string]json.RawMessage
 	if err := json.Unmarshal(data, &root); err != nil {
 		return nil, fmt.Errorf("invalid JSON: %w", err)
@@ -61,15 +64,19 @@ func decodeSemanticKeys(data []byte) (map[string][]string, error) {
 	}
 
 	var config map[string][]string
+	wrapperFound := false
 	for key, value := range root {
 		if strings.EqualFold(key, "SemanticKeys") {
+			if wrapperFound {
+				return nil, fmt.Errorf("multiple SemanticKeys wrappers")
+			}
+			wrapperFound = true
 			if err := json.Unmarshal(value, &config); err != nil {
 				return nil, fmt.Errorf("SemanticKeys must map canonical keys to alias arrays: %w", err)
 			}
 			if config == nil {
 				return nil, fmt.Errorf("SemanticKeys must map canonical keys to alias arrays")
 			}
-			break
 		}
 	}
 	if config == nil {
@@ -92,6 +99,11 @@ func buildSemanticKeyLookup(config map[string][]string) (map[string]string, erro
 
 	lookup := make(map[string]string)
 	for _, canonical := range keys {
+		if config[canonical] == nil {
+			return nil, fmt.Errorf("aliases for %q must be an array", canonical)
+		}
+		aliases := append([]string(nil), config[canonical]...)
+		canonical = strings.TrimSpace(canonical)
 		canonicalKey := normalizeSemanticKey(canonical)
 		if canonicalKey == "" {
 			return nil, fmt.Errorf("canonical keys must not be empty")
@@ -101,7 +113,6 @@ func buildSemanticKeyLookup(config map[string][]string) (map[string]string, erro
 		}
 		lookup[canonicalKey] = canonical
 
-		aliases := append([]string(nil), config[canonical]...)
 		sort.Strings(aliases)
 		for _, alias := range aliases {
 			normalized := normalizeSemanticKey(alias)
@@ -129,6 +140,9 @@ func extractResponsibility(comment string, semanticLookup map[string]string) ([]
 
 	var object map[string]json.RawMessage
 	if err := json.Unmarshal([]byte(body), &object); err != nil {
+		if rows, candidate, parseErr := extractLineResponsibility(body, semanticLookup); candidate {
+			return rows, true, parseErr
+		}
 		candidate := mentionsResponsibilityKey(body, semanticLookup)
 		if !candidate {
 			return nil, false, nil
@@ -158,6 +172,9 @@ func extractResponsibility(comment string, semanticLookup map[string]string) ([]
 	if !found {
 		return nil, false, nil
 	}
+	if err := rejectDuplicateMembers([]byte(body)); err != nil {
+		return nil, true, err
+	}
 
 	trimmedValue := bytes.TrimSpace(value)
 	if len(trimmedValue) == 0 || trimmedValue[0] != '{' {
@@ -181,6 +198,51 @@ func extractResponsibility(comment string, semanticLookup map[string]string) ([]
 		rows = append(rows, tableRow{name: name, responsibility: *responsibilities[name]})
 	}
 	return rows, true, nil
+}
+
+func rejectDuplicateMembers(data []byte) error {
+	decoder := json.NewDecoder(bytes.NewReader(data))
+	var visit func() error
+	visit = func() error {
+		token, err := decoder.Token()
+		if err != nil {
+			return err
+		}
+		delim, ok := token.(json.Delim)
+		if !ok {
+			return nil
+		}
+		switch delim {
+		case '{':
+			seen := make(map[string]bool)
+			for decoder.More() {
+				key, err := decoder.Token()
+				if err != nil {
+					return err
+				}
+				name, ok := key.(string)
+				if !ok {
+					return fmt.Errorf("invalid JSON member name")
+				}
+				if seen[name] {
+					return fmt.Errorf("duplicate JSON member %q", name)
+				}
+				seen[name] = true
+				if err := visit(); err != nil {
+					return err
+				}
+			}
+		case '[':
+			for decoder.More() {
+				if err := visit(); err != nil {
+					return err
+				}
+			}
+		}
+		_, err = decoder.Token()
+		return err
+	}
+	return visit()
 }
 
 func mentionsResponsibilityKey(body string, lookup map[string]string) bool {

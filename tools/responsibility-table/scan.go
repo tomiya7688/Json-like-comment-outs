@@ -26,7 +26,7 @@ func readResponsibilityRows(path, relativePath string, semanticLookup map[string
 	var scanErrors []string
 	var sourceScanner scanner.Scanner
 	sourceScanner.Init(tokenFile, source, func(position token.Position, message string) {
-		scanErrors = append(scanErrors, fmt.Sprintf("%s:%d:%d: %s", relativePath, position.Line, position.Column, message))
+		scanErrors = append(scanErrors, fmt.Sprintf("%q:%d:%d: %s", relativePath, position.Line, position.Column, message))
 	}, scanner.ScanComments)
 
 	var blocks []commentBlock
@@ -61,7 +61,7 @@ func readResponsibilityRows(path, relativePath string, semanticLookup map[string
 		entries, candidate, parseErr := extractResponsibility(block.text(), semanticLookup)
 		if parseErr != nil {
 			if candidate {
-				scanErrors = append(scanErrors, fmt.Sprintf("%s:%d: %v", relativePath, block.line, parseErr))
+				scanErrors = append(scanErrors, fmt.Sprintf("%q:%d: %v", relativePath, block.line, parseErr))
 			}
 			continue
 		}
