@@ -12,7 +12,7 @@
 
 ## 利用者
 
-GitHub CLI をインストールし、Release から ZIP と `SHA256SUMS` を同じディレクトリに保存します。そのディレクトリで実行します。
+GitHub CLI をインストールし、`gh auth status` で GitHub への認証状態を確認します。未認証の場合は `gh auth login` を実行し、認証後に状態を再確認します。Release から ZIP と `SHA256SUMS` を同じディレクトリに保存し、そのディレクトリで次を実行します。
 
 ```sh
 gh attestation verify SHA256SUMS --repo tomiya7688/Json-like-comment-outs --signer-workflow tomiya7688/Json-like-comment-outs/.github/workflows/release.yml
