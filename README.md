@@ -1,5 +1,7 @@
 # JSON-like Comment Outs
 
+[配布物の検証手順](./docs/RELEASE.md)
+
 **XMLドキュメントコメントより、書きやすく・読みやすい構造化コメントを目指す実験的なコメント方式です。**
 
 JSON-like Comment Outs は、クラス・関数・メソッドの宣言直前に JSON風の構造を持つコメントを書きます。
