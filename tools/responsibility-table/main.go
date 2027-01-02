@@ -117,6 +117,10 @@ func run(args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 	}
+	if strings.EqualFold(filepath.Ext(outputPath), ".go") {
+		fmt.Fprintln(stderr, "responsibility-table: output path must not overwrite a Go source file")
+		return 2
+	}
 	if err := os.MkdirAll(filepath.Dir(outputPath), 0o755); err != nil {
 		fmt.Fprintf(stderr, "responsibility-table: create output directory: %v\n", err)
 		return 1

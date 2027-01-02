@@ -220,3 +220,20 @@ func TestRunPreservesReadOnlyExistingTable(t *testing.T) {
 		t.Fatalf("read-only table changed: %q, %v", actual, err)
 	}
 }
+
+func TestRunRejectsGoOutputOutsideSourceRoot(t *testing.T) {
+	sourceRoot := t.TempDir()
+	outputPath := filepath.Join(t.TempDir(), "outside.go")
+	original := []byte("package outside\n")
+	if err := os.WriteFile(outputPath, original, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var stdout, stderr bytes.Buffer
+	if code := run([]string{"--source", sourceRoot, "--output", outputPath}, &stdout, &stderr); code != 2 {
+		t.Fatalf("run() returned %d, want 2; stderr: %s", code, stderr.String())
+	}
+	actual, err := os.ReadFile(outputPath)
+	if err != nil || !bytes.Equal(actual, original) {
+		t.Fatalf("outside Go source changed: %q, %v", actual, err)
+	}
+}

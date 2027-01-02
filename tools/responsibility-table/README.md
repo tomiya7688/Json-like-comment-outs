@@ -40,3 +40,5 @@ go run . --source <対象ディレクトリ> [--output <出力ファイル>] [--
 ### English
 
 - [Specification](./docs/en/SPECIFICATION.md)
+
+出力先に `.go` 拡張子のパスは指定できません。入力ルート外のパスも終了コード2で拒否します。

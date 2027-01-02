@@ -206,3 +206,5 @@ For languages where “Class” is not appropriate, the design may use a label s
 - Output is combined into one file, defaulting to responsibility-table.md under the input directory. Package-based and other split output is deferred.
 - The default SemanticKeys configuration is .json-like-comment-outs/semantic-keys.json under the input directory. An explicit path takes precedence. If no file exists, use the default aliases in this specification.
 - The default locale is ja. GUI, Alt accelerators, other languages, and Rust declaration units are deferred to later issues.
+
+Output paths with a `.go` extension are rejected case-insensitively with exit code 2, including paths outside the input root.
