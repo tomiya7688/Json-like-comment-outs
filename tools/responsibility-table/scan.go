@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"go/scanner"
 	"go/token"
@@ -11,6 +12,7 @@ import (
 type commentBlock struct {
 	parts       []string
 	lineComment bool
+	standalone  bool
 	endOffset   int
 	line        int
 }
@@ -40,17 +42,19 @@ func readResponsibilityRows(path, relativePath string, semanticLookup map[string
 		}
 
 		offset := tokenFile.Offset(position)
+		lineStart := bytes.LastIndexByte(source[:offset], '\n') + 1
+		standalone := isWhitespace(source[lineStart:offset])
 		line := tokenFile.Position(position).Line
 		if strings.HasPrefix(literal, "//") {
 			if len(blocks) > 0 {
 				last := &blocks[len(blocks)-1]
-				if last.lineComment && line == last.line+len(last.parts) && isWhitespace(source[last.endOffset:offset]) {
+				if standalone && last.standalone && last.lineComment && line == last.line+len(last.parts) && isWhitespace(source[last.endOffset:offset]) {
 					last.parts = append(last.parts, literal)
 					last.endOffset = offset + len(literal)
 					continue
 				}
 			}
-			blocks = append(blocks, commentBlock{parts: []string{literal}, lineComment: true, endOffset: offset + len(literal), line: line})
+			blocks = append(blocks, commentBlock{parts: []string{literal}, lineComment: true, standalone: standalone, endOffset: offset + len(literal), line: line})
 			continue
 		}
 		blocks = append(blocks, commentBlock{parts: []string{literal}, line: line})

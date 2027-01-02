@@ -37,26 +37,26 @@ func extractLineResponsibility(body string, lookup map[string]string) ([]tableRo
 			if line == "}" {
 				return rows, found, nil
 			}
-			if ok && strings.TrimSpace(value) == "[" {
+			if ok && (strings.TrimSpace(value) == "[" || strings.TrimSpace(value) == "{") {
 				depth = 1
 			}
 			continue
 		}
-		if line == "]" || line == "]," {
+		if line == "]" || line == "]," || (!active && (line == "}" || line == "},")) {
 			depth--
 			if depth == 0 {
 				active = false
 			}
 			continue
 		}
-		if !active && strings.HasSuffix(line, "[") {
+		if !active && (strings.HasSuffix(line, ": [") || strings.HasSuffix(line, ": {")) {
 			depth++
 			continue
 		}
 		if active {
 			name, value, ok := strings.Cut(line, ":")
 			name = strings.TrimSpace(name)
-			if !ok || name == "" || strings.ContainsAny(name, "{}[]") || strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(value), ",")) == "" || strings.ContainsAny(value, "{}[]") {
+			if !ok || name == "" || strings.ContainsAny(name, "{}[]") || strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(value), ",")) == "" || isContainerDelimiter(value) {
 				return nil, true, fmt.Errorf("invalid Responsibility entry")
 			}
 			if seen[name] {
@@ -70,4 +70,9 @@ func extractLineResponsibility(body string, lookup map[string]string) ([]tableRo
 		return nil, true, fmt.Errorf("unterminated Responsibility comment")
 	}
 	return nil, false, nil
+}
+
+func isContainerDelimiter(value string) bool {
+	value = strings.TrimSpace(strings.TrimSuffix(strings.TrimSpace(value), ","))
+	return value == "[" || value == "{" || value == "]" || value == "}"
 }

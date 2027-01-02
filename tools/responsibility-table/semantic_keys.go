@@ -202,6 +202,7 @@ func extractResponsibility(comment string, semanticLookup map[string]string) ([]
 
 func rejectDuplicateMembers(data []byte) error {
 	decoder := json.NewDecoder(bytes.NewReader(data))
+	decoder.UseNumber()
 	var visit func() error
 	visit = func() error {
 		token, err := decoder.Token()

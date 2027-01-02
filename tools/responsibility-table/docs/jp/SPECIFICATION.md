@@ -110,7 +110,7 @@ Goのstruct、interface、packageなどの宣言単位はMVPで使いません�
 ```json
 {
   "SemanticKeys": {
-    "Responsibility": ["責務", "役割", "Responsible"],
+    "Responsibility": ["責務", "役割", "Role", "Responsible"],
     "Action": ["処理", "手順"],
     "Fields": ["フィールド", "状態"],
     "Param": ["引数", "入力"],

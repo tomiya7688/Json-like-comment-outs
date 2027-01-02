@@ -100,7 +100,7 @@ SemanticKeys resolve the meaning of keys in comments. The configuration is a sim
 ```json
 {
   "SemanticKeys": {
-    "Responsibility": ["Role", "Responsible"],
+    "Responsibility": ["責務", "役割", "Role", "Responsible"],
     "Action": ["Actions", "Steps"],
     "Fields": ["State"],
     "Param": ["Parameter", "Parameters", "Input"],

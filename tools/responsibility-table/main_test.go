@@ -237,3 +237,19 @@ func TestRunRejectsGoOutputOutsideSourceRoot(t *testing.T) {
 		t.Fatalf("outside Go source changed: %q, %v", actual, err)
 	}
 }
+
+func TestInlineCommentDoesNotMergeWithStandaloneBlock(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "sample.go")
+	source := "package sample\nvar x = 1 // trailing\n// {\n// Responsibility: [\n// B: text\n// ],\n// }\n"
+	if err := os.WriteFile(path, []byte(source), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	lookup, err := buildSemanticKeyLookup(defaultSemanticKeys())
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, diagnostics, err := readResponsibilityRows(path, "sample.go", lookup)
+	if err != nil || len(diagnostics) != 0 || len(rows) != 1 || rows[0].name != "B" {
+		t.Fatalf("rows=%v diagnostics=%v err=%v", rows, diagnostics, err)
+	}
+}

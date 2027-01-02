@@ -22,7 +22,7 @@ func TestLineResponsibilityRejectsInvalidEntries(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, entry := range []string{"A:", "A: [", "A: {bad}"} {
+	for _, entry := range []string{"A:", "A: [", "A: {"} {
 		_, candidate, err := extractResponsibility("{\nResponsibility: [\n"+entry+"\n],\n}", lookup)
 		if !candidate || err == nil {
 			t.Fatalf("entry %q: candidate=%v err=%v", entry, candidate, err)
@@ -46,5 +46,27 @@ func TestDuplicateAndInvalidSemanticKeys(t *testing.T) {
 	}
 	if _, _, err := extractResponsibility(`{"Responsibility":{"A":"first","A":"second"}}`, lookup); err == nil {
 		t.Fatal("accepted duplicate member")
+	}
+}
+
+func TestLineResponsibilityIgnoresNestedKeysAndAllowsBrackets(t *testing.T) {
+	lookup, err := buildSemanticKeyLookup(defaultSemanticKeys())
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := "{\nUnknown: {\nResponsibility: [\nA: nested\n],\n},\nResponsibility: [\nB: handles [] and {}\n],\n}"
+	rows, candidate, err := extractResponsibility(body, lookup)
+	if err != nil || !candidate || len(rows) != 1 || rows[0].name != "B" || rows[0].responsibility != "handles [] and {}" {
+		t.Fatalf("rows=%v candidate=%v err=%v", rows, candidate, err)
+	}
+}
+func TestResponsibilityWithLargeUnknownNumber(t *testing.T) {
+	lookup, err := buildSemanticKeyLookup(defaultSemanticKeys())
+	if err != nil {
+		t.Fatal(err)
+	}
+	rows, candidate, err := extractResponsibility(`{"Unknown":1e1000,"Responsibility":{"A":"text"}}`, lookup)
+	if err != nil || !candidate || len(rows) != 1 {
+		t.Fatalf("rows=%v candidate=%v err=%v", rows, candidate, err)
 	}
 }
